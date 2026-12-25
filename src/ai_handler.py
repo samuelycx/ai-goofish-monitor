@@ -240,12 +240,14 @@ def encode_image_to_base64(image_path):
 def validate_ai_response_format(parsed_response):
     """验证AI响应的格式是否符合预期结构"""
     required_fields = [
-        "prompt_version",
         "is_recommended",
         "reason",
         "risk_tags",
         "criteria_analysis"
     ]
+
+    # 版本号是固定值，模型漏填时补上，不整条作废
+    parsed_response.setdefault("prompt_version", "EagleEye-V6.4")
 
     # 检查顶层字段
     for field in required_fields:
@@ -372,7 +374,7 @@ async def get_ai_analysis(product_data, image_paths=None, prompt_text=""):
     max_retries = 4
     api_mode = CHAT_COMPLETIONS_API_MODE
     use_response_format = ENABLE_RESPONSE_FORMAT
-    use_temperature = True
+    use_temperature = not str(MODEL_NAME or "").startswith("claude-")  # Claude 新模型不接受该参数
     for attempt in range(max_retries):
         try:
             # 根据重试次数调整参数
@@ -385,7 +387,7 @@ async def get_ai_analysis(product_data, image_paths=None, prompt_text=""):
                 model=MODEL_NAME,
                 messages=messages,
                 temperature=current_temperature,
-                max_output_tokens=4000,
+                max_output_tokens=8000,
                 enable_json_output=use_response_format,
             )
             if not use_temperature:
